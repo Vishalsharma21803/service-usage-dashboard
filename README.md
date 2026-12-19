@@ -26,11 +26,11 @@ It caused 67% of all failed requests. Its traffic and cost barely moved, so extr
 ## What is on the page
 
 - **An alert** naming any service that is getting worse, and since when. It ignores the filters, so they cannot hide a problem.
-- **Three numbers:** services getting worse, failed requests and cost. The last two are compared with the period before when that is fair (see below).
-- **Filters** for service and dates. They live in the address bar, so a view can be shared.
+- **Three numbers:** failed requests, total requests and cost. Each is compared with the period before when that is fair (see below). Requests sit next to failures to show whether load explains them.
+- **Filters** for service and dates. They live in the address bar, so a view can be shared. The service list collapses to a narrow rail.
 - **Charts** of error rate and p95 latency. They include the period before the chosen dates, so a change is visible.
-- **A table** of services, worst first. Choose one to see its daily figures.
-- **Data notes** listing every fix made to the source file.
+- **A table** of services, worst first, with a search by name, region or status. Choose a service to see its daily figures.
+- **Data notes** listing every fix made to the source file, and a footer saying how "getting worse" is decided.
 - **Light and dark themes.** The page follows the system until you choose one.
 
 ## Problems in the data
@@ -86,10 +86,11 @@ docker run --rm -p 27017:27017 mongo:8   # in its own terminal
 npm run dev:server                       # in its own terminal
 npm run dev:web                          # opens on http://localhost:5173
 npm run typecheck
+npm test
 ```
 
 ## What is missing, and what I would change
 
-There are no automated tests yet. I checked the API against a separate calculation from the raw file, for every possible date range. `clean.ts` and `metrics.ts` take plain data and return plain data, so they are where I would start.
+`npm test` covers the data cleaning and the alert rule, the two places where a mistake would mislead someone. The API routes and the page have no automated tests. I checked those by comparing the API with a separate calculation from the raw file, and by working through the page in a browser.
 
 The one thing I would change is the alert rule. A single 1.3 threshold suits thirty days of calm data, but it should be set per service: a small rise matters more on payments than on thumbnails.

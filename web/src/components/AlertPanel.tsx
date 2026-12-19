@@ -24,8 +24,13 @@ export function AlertPanel({ alerts, selected, onSelect }: Props) {
   if (alerts.alerts.length === 0) {
     return (
       <section className="alert is-clear">
-        <h2>Nothing is getting worse</h2>
-        <p>Errors and latency on all {alerts.serviceCount} services are in line with the week before.</p>
+        <div className="alert-text">
+          <h2>
+            <StatusMark worse={false} />
+            Nothing is getting worse
+          </h2>
+          <p>Errors and latency on all {alerts.serviceCount} services are in line with the week before.</p>
+        </div>
       </section>
     );
   }
@@ -47,13 +52,13 @@ export function AlertPanel({ alerts, selected, onSelect }: Props) {
         <div>
           <dt>Error rate</dt>
           <dd>
-            <span className="was">{percent(alert.before.errorRate)} to</span> {percent(alert.now.errorRate)}
+            <span>{percent(alert.before.errorRate)} to</span> {percent(alert.now.errorRate)}
           </dd>
         </div>
         <div>
           <dt>Typical p95 latency</dt>
           <dd>
-            <span className="was">{ms(alert.before.p95)} to</span> {ms(alert.now.p95)}
+            <span>{ms(alert.before.p95)} to</span> {ms(alert.now.p95)}
           </dd>
         </div>
       </dl>

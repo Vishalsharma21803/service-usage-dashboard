@@ -39,6 +39,31 @@ function roundTicks(highest: number): number[] {
 const isIsolated = (points: Point[], index: number, service: string) =>
   points[index]?.[service] != null && points[index - 1]?.[service] == null && points[index + 1]?.[service] == null;
 
+const HEIGHT = 236;
+const TOP = 10;
+const X_AXIS = 30;
+const LABEL_GAP = 14;
+
+/**
+ * Names lines at their right-hand end. Flagged services come first, then the rest from
+ * the top down. A name that would overlap one already placed is left to the tooltip.
+ */
+function namedLines(last: Point | undefined, ordered: string[], worse: Set<string>, top: number): Set<string> {
+  const placed: number[] = [];
+  const named = new Set<string>();
+  const ends = ordered
+    .map((service) => ({ service, end: last?.[service] }))
+    .filter((line): line is { service: string; end: number } => typeof line.end === "number")
+    .sort((a, b) => Number(worse.has(b.service)) - Number(worse.has(a.service)) || b.end - a.end);
+  for (const { service, end } of ends) {
+    const y = (end / top) * (HEIGHT - TOP - X_AXIS);
+    if (placed.some((other) => Math.abs(other - y) < LABEL_GAP)) continue;
+    placed.push(y);
+    named.add(service);
+  }
+  return named;
+}
+
 export function TrendChart({ title, note, rows, value, format, axisFormat, period, worse }: Props) {
   const points = pivot(rows, value);
   const services = [...new Set(rows.map((row) => row.service))];
@@ -47,24 +72,24 @@ export function TrendChart({ title, note, rows, value, format, axisFormat, perio
   const ordered = services.sort((a, b) => Number(worse.has(a)) - Number(worse.has(b)));
   const colour = (service: string) =>
     worse.has(service) ? "var(--alert)" : single ? "var(--ink)" : "var(--line-quiet)";
-  const flagged = services.filter((service) => worse.has(service));
   const ticks = roundTicks(Math.max(0, ...rows.map((row) => value(row) ?? 0)));
+  const named = single ? new Set<string>() : namedLines(points.at(-1), ordered, worse, ticks.at(-1)!);
   // A single day has no width to shade. It is always the last point.
   const showsEarlier = points.length > 0 && points[0]!.date < period.from && period.from < period.to;
 
   return (
-    <figure className="chart">
+    <figure className="panel chart">
       <figcaption>
         <h2>{title}</h2>
         <p>{note}</p>
       </figcaption>
       <div className="plot">
-        <ResponsiveContainer width="100%" height={240}>
-          <LineChart data={points} margin={{ top: 10, right: 24, bottom: 0, left: 0 }} accessibilityLayer title={`${title}, by day`}>
-            {showsEarlier && <ReferenceArea x1={period.from} x2={period.to} fill="var(--ink)" fillOpacity={0.06} ifOverflow="hidden" />}
+        <ResponsiveContainer width="100%" height={HEIGHT}>
+          <LineChart data={points} margin={{ top: TOP, right: single ? 24 : 88, bottom: 0, left: 0 }} accessibilityLayer title={`${title}, by day`}>
+            {showsEarlier && <ReferenceArea x1={period.from} x2={period.to} fill="var(--accent)" fillOpacity={0.07} ifOverflow="hidden" />}
             <CartesianGrid vertical={false} stroke="var(--rule)" />
-            <XAxis dataKey="date" tickFormatter={day} minTickGap={28} tick={{ fill: "var(--muted)" }} tickLine={false} axisLine={{ stroke: "var(--rule-strong)" }} tickMargin={8} />
-            <YAxis width={68} tickFormatter={axisFormat} tickLine={false} axisLine={false} tick={{ fill: "var(--muted)" }} ticks={ticks} domain={[0, ticks.at(-1)!]} />
+            <XAxis dataKey="date" height={X_AXIS} tickFormatter={day} minTickGap={28} tick={{ fill: "var(--muted)" }} tickLine={false} axisLine={{ stroke: "var(--rule-strong)" }} tickMargin={8} />
+            <YAxis width={60} tickFormatter={axisFormat} tickLine={false} axisLine={false} tick={{ fill: "var(--muted)" }} ticks={ticks} domain={[0, ticks.at(-1)!]} />
             <Tooltip
               cursor={{ stroke: "var(--muted)", strokeWidth: 1 }}
               isAnimationActive={false}
@@ -102,7 +127,14 @@ export function TrendChart({ title, note, rows, value, format, axisFormat, perio
                 dot={({ key, cx, cy, index }) =>
                   isIsolated(points, index, service) ? <circle key={key} cx={cx} cy={cy} r={3} fill={colour(service)} /> : <g key={key} />
                 }
-                activeDot={{ r: 4, fill: colour(service), stroke: "var(--page)", strokeWidth: 2 }}
+                activeDot={{ r: 4, fill: colour(service), stroke: "var(--panel)", strokeWidth: 2 }}
+                label={({ x, y, index }) =>
+                  index === points.length - 1 && named.has(service) ? (
+                    <text x={Number(x) + 8} y={Number(y) + 4} className={worse.has(service) ? "line-name is-worse" : "line-name"}>
+                      {service}
+                    </text>
+                  ) : null
+                }
                 connectNulls={false}
                 isAnimationActive={false}
               />
@@ -110,33 +142,12 @@ export function TrendChart({ title, note, rows, value, format, axisFormat, perio
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <ul className="legend">
-        {single ? (
-          <li>
-            <i style={{ background: colour(services[0]!) }} />
-            {services[0]}
-          </li>
-        ) : (
-          <>
-            {flagged.map((service) => (
-              <li key={service}>
-                <i style={{ background: colour(service) }} />
-                {service}
-              </li>
-            ))}
-            <li>
-              <i className="quiet" />
-              {flagged.length > 0 ? `the other ${services.length - flagged.length} services` : "each service"}
-            </li>
-          </>
-        )}
-        {showsEarlier && (
-          <li>
-            <i className="band" />
-            chosen dates
-          </li>
-        )}
-      </ul>
+      {showsEarlier && (
+        <p className="legend">
+          <i />
+          Chosen dates{single ? "" : ". Point at any day to see every service."}
+        </p>
+      )}
     </figure>
   );
 }

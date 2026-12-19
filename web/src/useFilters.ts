@@ -17,7 +17,13 @@ export function useFilters(): [Filters, (change: Partial<Filters>) => void] {
   const [filters, setFilters] = useState(read);
 
   useEffect(() => {
-    const onBack = () => setFilters(read());
+    // In-page links also fire this event. Keep the same object then, so nothing reloads.
+    const onBack = () =>
+      setFilters((current) => {
+        const next = read();
+        const same = next.service === current.service && next.from === current.from && next.to === current.to;
+        return same ? current : next;
+      });
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
   }, []);

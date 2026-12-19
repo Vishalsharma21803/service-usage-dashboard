@@ -6,7 +6,7 @@ export function DataNotes({ issues }: { issues: DataIssue[] }) {
   const guesses = issues.filter((issue) => issue.inferred).length;
 
   return (
-    <details className="notes">
+    <details className="panel notes" id="data-fixes">
       <summary>
         {issues.length} problems found in the source data
         {guesses > 0 && <span>, {guesses} fixed on our best reading</span>}

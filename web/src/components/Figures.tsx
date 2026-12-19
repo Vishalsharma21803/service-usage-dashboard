@@ -1,61 +1,49 @@
-import type { Alerts, Overview } from "../api.ts";
-import { count, day, money, percent, range, share, trend } from "../format.ts";
+import type { Overview } from "../api.ts";
+import { compact, count, money, percent, share, trend } from "../format.ts";
+
+interface Props {
+  overview: Overview;
+  worseRatio: number;
+}
 
 /** The three numbers, each with the sentence that makes it useful. */
-export function Figures({ overview, alerts }: { overview: Overview; alerts: Alerts }) {
+export function Figures({ overview, worseRatio }: Props) {
   const { total, previous, service } = overview;
   const { now, before, change } = total;
-  const against = previous ? `compared with ${range(previous.from, previous.to)}` : "";
   const noComparison = previous ? "Totals are compared only over whole weeks." : "There is not enough earlier data to compare with.";
-
   const worst = [...overview.services].sort((a, b) => b.now.errors - a.now.errors)[0];
-  const alert = alerts.alerts.find((item) => item.service === service);
+  const costGaps = now.costMissing + (before?.costMissing ?? 0);
 
   return (
-    <section className="figures" aria-label="Key numbers">
-      <div>
-        <h2>{service ? "Status now" : "Getting worse now"}</h2>
-        {service ? (
-          <>
-            <p className="figure">{alert ? "Getting worse" : "Steady"}</p>
-            <p>
-              {!alert
-                ? "The last 7 days are in line with the 7 before."
-                : alert.since
-                  ? `Above its normal level every day since ${day(alert.since)}.`
-                  : "The last 7 days are clearly worse than the 7 before."}
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="figure">
-              {alerts.alerts.length} <span>of {alerts.serviceCount}</span>
-            </p>
-            <p>
-              {alerts.alerts.length > 0 ? `${alerts.alerts.map((item) => item.service).join(", ")}. The rest are steady.` : "All steady."}
-            </p>
-          </>
-        )}
-      </div>
-
+    <section className="panel figures" aria-label="Key numbers">
       <div>
         <h2>Failed requests</h2>
-        <p className="figure">{count(now.errors)}</p>
+        <p className="figure">
+          {count(now.errors)} <Change value={change.errors} bad={change.errors !== null && change.errors >= worseRatio - 1} />
+        </p>
         <p>
-          {change.errors !== null ? `${sentence(trend(change.errors))} ${against}. ` : `${noComparison} `}
-          {percent(now.errorRate)} of requests failed
-          {before ? `, was ${percent(before.errorRate)}` : ""}.
+          {percent(now.errorRate)} of requests failed{before ? `, was ${percent(before.errorRate)}` : ""}.
           {!service && worst && now.errors > 0 && ` ${share(worst.now.errors / now.errors)} came from ${worst.service}.`}
         </p>
       </div>
 
       <div>
+        <h2>Requests</h2>
+        <p className="figure">
+          {compact(now.requests)} <Change value={change.requests} />
+        </p>
+        <p>{change.requests === null ? noComparison : trafficNote(change.requests)}</p>
+      </div>
+
+      <div>
         <h2>Cost</h2>
-        <p className="figure">{money(now.cost)}</p>
+        <p className="figure">
+          {money(now.cost)} <Change value={change.cost} />
+        </p>
         <p>
-          {change.cost !== null
-            ? `${sentence(trend(change.cost))} ${against}.`
-            : now.costMissing + (before?.costMissing ?? 0) > 0
+          {change.cost !== null && before
+            ? `Was ${money(before.cost)}.`
+            : costGaps > 0
               ? costGap(now.costMissing, before?.costMissing ?? 0)
               : noComparison}
         </p>
@@ -64,7 +52,15 @@ export function Figures({ overview, alerts }: { overview: Overview; alerts: Aler
   );
 }
 
-const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+function Change({ value, bad = false }: { value: number | null; bad?: boolean }) {
+  if (value === null) return null;
+  return <span className={bad ? "change is-worse" : "change"}>{trend(value)}</span>;
+}
+
+function trafficNote(change: number): string {
+  if (Math.abs(change) < 0.1) return "Load is about the same as before.";
+  return change > 0 ? "Load is higher than before." : "Load is lower than before.";
+}
 
 function costGap(now: number, before: number): string {
   if (now > 0) return `Leaves out ${now} unusable daily cost ${now === 1 ? "reading" : "readings"}.`;
