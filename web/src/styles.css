@@ -56,23 +56,23 @@ main { flex: 1; padding: 20px var(--gutter) 32px; }
 
 /* Sidebar */
 .sidebar {
+  display: flex;
+  flex-direction: column;
   position: sticky;
   top: 0;
   width: 236px;
   height: 100vh;
   flex-shrink: 0;
-  overflow: hidden auto;
-  padding: 0 12px 16px;
+  padding: 0 0 12px;
   border-right: 1px solid var(--rule);
   background: var(--sidebar);
-  scrollbar-width: thin;
-  scrollbar-color: var(--rule-strong) transparent;
   transition: width 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.sidebar-head { display: flex; align-items: center; justify-content: space-between; height: 72px; padding-left: 8px; }
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; height: 72px; padding: 0 12px 0 20px; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; white-space: nowrap; }
 .brand svg { width: 26px; height: 26px; flex-shrink: 0; fill: light-dark(#2456c9, #2f62d9); }
 .brand path { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.service-list { flex: 1; min-height: 0; overflow: hidden auto; padding: 0 12px; scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent; }
 .service-list section { margin-top: 20px; }
 .service-list h2 { margin: 0 10px 4px; font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .service-list button {
@@ -89,21 +89,26 @@ main { flex: 1; padding: 20px var(--gutter) 32px; }
   text-align: left;
   white-space: nowrap;
 }
+.service-list button:focus-visible { outline-offset: -2px; }
 .service-list button:hover { background: var(--hover); color: var(--ink); }
 .service-list button[aria-pressed="true"] { background: var(--accent-wash); color: var(--accent); font-weight: 600; }
-.service-list .total { margin-left: auto; color: var(--muted); font-weight: 400; }
-.initials { display: none; }
+.service-list .mark { margin-left: auto; }
+.service-icon { flex-shrink: 0; }
+.service-list .total { margin-left: auto; padding-right: 2px; color: var(--muted); font-weight: 400; }
 .service-select { display: none; }
 
-.is-collapsed { width: 64px; }
-.is-collapsed .sidebar-head { justify-content: center; padding: 0; }
-.is-collapsed .service-list button { gap: 4px; padding: 0 0 0 5px; }
-.is-collapsed .service-list > button { justify-content: center; padding: 0; }
-.is-collapsed .service-list section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule); }
-.is-collapsed .initials { display: inline; font-size: 13px; text-transform: capitalize; }
-.is-collapsed .brand, .is-collapsed .total { display: none; }
+/* The narrow rail. Its scrollbar is hidden because it would push the icons out of line. */
+.is-collapsed { width: 68px; }
+.is-collapsed .sidebar-head { flex-direction: column; justify-content: flex-start; height: auto; padding: 0 0 8px; }
+.is-collapsed .brand { justify-content: center; height: 72px; }
+.is-collapsed .service-list { scrollbar-width: none; }
+.is-collapsed .service-list button { position: relative; justify-content: center; height: 40px; padding: 0; }
+.is-collapsed .service-list section { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.is-collapsed .total, .is-collapsed .mark.is-steady { display: none; }
+.is-collapsed .mark.is-worse { position: absolute; top: 6px; right: 7px; width: 10px; height: 10px; stroke: var(--sidebar); stroke-width: 2; paint-order: stroke; overflow: visible; }
+.hint { position: fixed; left: 76px; z-index: 3; padding: 5px 10px; border-radius: 6px; background: var(--ink); color: var(--page); font-size: 13px; font-weight: 500; white-space: nowrap; pointer-events: none; transform: translateY(-50%); }
 /* Still read aloud, only out of sight. */
-.is-collapsed .name, .is-collapsed .service-list h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.is-collapsed .brand span, .is-collapsed .name, .is-collapsed .service-list h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Top bar */
 .topbar {
@@ -269,10 +274,11 @@ tbody th button:hover { color: var(--accent); text-decoration-color: currentColo
 @media (max-width: 900px) {
   :root { --gutter: 16px; --gap: 12px; }
   .layout { display: block; }
-  .sidebar, .sidebar.is-collapsed { display: flex; position: static; align-items: center; justify-content: space-between; gap: 16px; width: auto; height: auto; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--rule); }
-  .sidebar-head { height: auto; padding: 0; }
-  .sidebar .brand { display: flex; }
-  .sidebar .icon-button, .service-list { display: none; }
+  .sidebar, .sidebar.is-collapsed { flex-direction: row; position: static; align-items: center; justify-content: space-between; gap: 16px; width: auto; height: auto; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--rule); }
+  .sidebar .sidebar-head { height: auto; padding: 0; }
+  .sidebar .brand { height: auto; }
+  .is-collapsed .brand span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .sidebar .icon-button, .service-list, .hint { display: none; }
   .service-select { display: block; min-width: 0; height: 42px; font-size: 16px; }
   .topbar { position: static; }
   .presets, .dates { width: 100%; }
@@ -302,7 +308,7 @@ tbody th button:hover { color: var(--accent); text-decoration-color: currentColo
 }
 
 @media (max-width: 360px) {
-  .brand span { display: none; }
+  .brand span, .is-collapsed .brand span { display: none; }
   .dates { flex-wrap: wrap; }
   .dates input { flex-basis: 100%; }
   .dates span { display: none; }

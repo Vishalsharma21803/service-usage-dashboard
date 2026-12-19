@@ -56,7 +56,7 @@ export function ServiceTable({ overview, daily, worse, worseRatio, onSelect }: S
             <circle cx="9" cy="9" r="5.25" />
             <path d="m13 13 3.5 3.5" />
           </svg>
-          <input ref={searchBox} type="search" aria-label="Search services" placeholder="Search name, region or status" value={search} onChange={(event) => setSearch(event.target.value)} />
+          <input ref={searchBox} type="search" aria-label="Search services" placeholder="Name, region or status" value={search} onChange={(event) => setSearch(event.target.value)} />
         </label>
       </header>
       {rows.length === 0 && (
