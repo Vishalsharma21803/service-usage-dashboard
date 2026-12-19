@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node --watch src/index.ts",
     "start": "node src/index.ts",
+    "test": "node --test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
